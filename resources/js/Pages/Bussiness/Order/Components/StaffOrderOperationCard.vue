@@ -1,84 +1,51 @@
 <script setup>
-import { Check, CreditCard, PackageCheck, RotateCcw } from 'lucide-vue-next';
+import { Check, CreditCard, PackageCheck, RotateCcw, Truck, Info } from 'lucide-vue-next';
 import NeoCard from '@/components/Common/NeoCard.vue';
 import FormTitles from '@/components/Common/FormTitles.vue';
 import NeoConfirmModal from '@/components/Common/NeoConfirmModal.vue';
+import ShippingForm from './ShippingForm.vue';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { useStaffOrder } from '../Composables/useStaffOrder';
 
-const showPayModal = defineModel('showPayModal', { type: Boolean, default: false });
-const showDeliverModal = defineModel('showDeliverModal', { type: Boolean, default: false });
-const showRefundModal = defineModel('showRefundModal', { type: Boolean, default: false });
-const showCashCancelModal = defineModel('showCashCancelModal', { type: Boolean, default: false });
-
-defineProps({
-    order: {
-        type: Object,
-        required: true,
-    },
-    paymentLabel: {
-        type: String,
-        required: true,
-    },
-    paymentBadgeVariant: {
-        type: String,
-        required: true,
-    },
-    paymentStatusText: {
-        type: String,
-        required: true,
-    },
-    deliveryBadgeVariant: {
-        type: String,
-        required: true,
-    },
-    deliveryStatusText: {
-        type: String,
-        required: true,
-    },
-    canConfirmPayment: {
-        type: Boolean,
-        default: false,
-    },
-    canConfirmDelivery: {
-        type: Boolean,
-        default: false,
-    },
-    canRefundOrder: {
-        type: Boolean,
-        default: false,
-    },
-    canCancelCashOrder: {
-        type: Boolean,
-        default: false,
-    },
-    showAdminContactNotice: {
-        type: Boolean,
-        default: false,
-    },
-    isProcessing: {
-        type: Boolean,
-        default: false,
-    },
-    isCancelling: {
-        type: Boolean,
-        default: false,
-    },
-});
-
-const emit = defineEmits(['mark-payment', 'mark-delivery', 'refund-order', 'cancel-cash-order']);
+const {
+    form,
+    currentOrder: order,
+    showPayModal,
+    showDeliverModal,
+    showShippedModal,
+    showRefundModal,
+    showCashCancelModal,
+    isCancelling,
+    paymentLabel,
+    paymentBadgeVariant,
+    paymentStatusLabel,
+    deliveryBadgeVariant,
+    deliveryStatusText,
+    canConfirmPayment,
+    canConfirmDelivery,
+    canMarkAsShipped,
+    canRefundOrder,
+    canCancelCashOrder,
+    showAdminContactNotice,
+    markPayment,
+    markDelivery,
+    markShipped,
+    handleRefund,
+    cancelCashOrder,
+} = useStaffOrder();
 </script>
 
 <template>
     <div class="flex flex-col gap-6">
-        <NeoCard bg="white-neon" padding="p-6">
-            <FormTitles title="Operación" subtitle="Estado actual" :icon="PackageCheck" />
+        <NeoCard bg="white" padding="p-6">
+            <FormTitles title="Operación" subtitle="Estado actual del pedido." :icon="Info" />
 
             <div class="mt-5 flex flex-col gap-4">
                 <div class="flex items-center justify-between gap-4">
                     <span class="font-bold text-bull-blue">Pago</span>
                     <Badge :variant="paymentBadgeVariant" shape="pill">
-                        {{ paymentStatusText }}
+                        {{ paymentStatusLabel(order.payment_status) }}
                     </Badge>
                 </div>
 
@@ -100,6 +67,8 @@ const emit = defineEmits(['mark-payment', 'mark-delivery', 'refund-order', 'canc
             </div>
         </NeoCard>
 
+        <ShippingForm />
+
         <!-- Confirmar pago en efectivo -->
         <NeoConfirmModal
             v-if="canConfirmPayment"
@@ -109,17 +78,41 @@ const emit = defineEmits(['mark-payment', 'mark-delivery', 'refund-order', 'canc
             confirmText="Sí, marcar como pagado"
             cancelText="Cancelar"
             variant="info"
-            :loading="isProcessing"
-            @confirm="emit('mark-payment')"
+            :loading="form.processing"
+            @confirm="markPayment"
         >
             <template #trigger>
                 <Button
                     variant="neo-neon"
                     size="xl"
-                    :loading="isProcessing"
+                    :loading="form.processing"
                     loadingText="Confirmando pago..."
                 >
                     <Check class="h-5 w-5" /> Confirmar pago en efectivo
+                </Button>
+            </template>
+        </NeoConfirmModal>
+
+        <NeoConfirmModal
+            v-if="canMarkAsShipped"
+            v-model:open="showShippedModal"
+            title="¿Estás seguro de que quieres marcar este pedido como enviado?"
+            description="Asegurate de que el pedido ha sido enviado, y se han agregado los datos de envío antes de confirmar. Esta acción no se puede deshacer."
+            confirmText="Sí, marcar como enviado"
+            cancelText="Cancelar"
+            variant="info"
+            :loading="form.processing"
+            @confirm="markShipped"
+        >
+            <template #trigger>
+                <Button
+                    variant="neo-aqua"
+                    size="xl"
+                    :loading="form.processing"
+                    loadingText="Confirmando envío..."
+                    :disabled="!(form.shipping_carrier && form.tracking_number)"
+                >
+                    <Truck class="h-5 w-5" /> Confirmar envío
                 </Button>
             </template>
         </NeoConfirmModal>
@@ -133,14 +126,14 @@ const emit = defineEmits(['mark-payment', 'mark-delivery', 'refund-order', 'canc
             confirmText="Sí, marcar como entregado"
             cancelText="Cancelar"
             variant="info"
-            :loading="isProcessing"
-            @confirm="emit('mark-delivery')"
+            :loading="form.processing"
+            @confirm="markDelivery"
         >
             <template #trigger>
                 <Button
                     variant="neo-neon"
                     size="xl"
-                    :loading="isProcessing"
+                    :loading="form.processing"
                     loadingText="Confirmando entrega..."
                 >
                     <PackageCheck class="h-5 w-5" /> Confirmar entrega
@@ -153,12 +146,12 @@ const emit = defineEmits(['mark-payment', 'mark-delivery', 'refund-order', 'canc
             v-if="canRefundOrder"
             v-model:open="showRefundModal"
             title="¿Estás seguro de que quieres cancelar y reembolsar este pedido?"
-            description="Esta acción no se puede deshacer."
+            description="Solo puedes cancelar antes de enviar el pedido. El reembolso se solicitará a Stripe y no se procesará una devolución de paquetes enviados."
             confirmText="Sí, cancelar y reembolsar"
             cancelText="Cancelar"
             variant="danger"
             :loading="isCancelling"
-            @confirm="emit('refund-order')"
+            @confirm="handleRefund"
         >
             <template #trigger>
                 <Button type="button" :disabled="isCancelling" variant="neo-pink" size="xl">
@@ -178,7 +171,7 @@ const emit = defineEmits(['mark-payment', 'mark-delivery', 'refund-order', 'canc
             cancelText="No cancelar"
             variant="danger"
             :loading="isCancelling"
-            @confirm="emit('cancel-cash-order')"
+            @confirm="cancelCashOrder"
         >
             <template #trigger>
                 <Button type="button" :disabled="isCancelling" variant="neo-pink" size="xl">

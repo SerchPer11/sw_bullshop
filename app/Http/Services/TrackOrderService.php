@@ -8,9 +8,11 @@ use Inertia\Inertia;
 
 class TrackOrderService
 {
-    private function orderRelations(): array
-    {
-        return [
+    private function orderRelations(
+        bool $includeReturns = true,
+        bool $includeInspectionDetails = false,
+    ): array {
+        $relations = [
             'coupon',
             'items.product.variants',
             'items.product.photos',
@@ -18,6 +20,12 @@ class TrackOrderService
             'items.package.products.variants',
             'items.package.products.photos',
         ];
+
+        if ($includeReturns) {
+            $relations[] = $includeInspectionDetails ? 'returns.inspectedBy' : 'returns';
+        }
+
+        return $relations;
     }
 
     public function getOrdersAuth(string $userId, string $routeName, string $source, array $filters = [])
@@ -61,7 +69,7 @@ class TrackOrderService
         $search = trim((string) ($filters['search'] ?? ''));
 
         return Order::query()
-            ->with($this->orderRelations())
+            ->with($this->orderRelations(includeReturns: false))
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
                     $query
@@ -77,9 +85,9 @@ class TrackOrderService
             ->withQueryString();
     }
 
-    public function getOrderByNumber(string $orderNumber): ?Order
+    public function getOrderByNumber(string $orderNumber, bool $includeInspectionDetails = false): ?Order
     {
-        return Order::with($this->orderRelations())
+        return Order::with($this->orderRelations(includeInspectionDetails: $includeInspectionDetails))
             ->where('order_number', $orderNumber)
             ->first();
     }

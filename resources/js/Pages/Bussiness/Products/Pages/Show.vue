@@ -22,8 +22,11 @@
                     <Carousel :items="product?.photos ?? product?.photos[0]" :show-controls="product?.photos.length > 1"
                         showQuantity :itemsToShow="Number(1)" gap="gap-4 md:gap-6 lg:gap-8"
                         class="[--carousel-gap:24px] lg:[--carousel-gap:32px]" autoplay>
-                        <template #default="{ item: photo }">
+                        <template #default="{ item: photo, index }">
                             <img :src="photo?.url || '/placeholder.png'" :alt="product?.name"
+                                :fetchpriority="index === 0 ? 'high' : 'auto'"
+                                :loading="index === 0 ? 'eager' : 'lazy'"
+                                decoding="async"
                                 class="w-full h-[300px] max-h-[300px] md:h-[560px] md:max-h-[580px] border-2 border-bull-blue/20 aspect-responsive object-center object-contain" />
                         </template>
                     </Carousel>
@@ -92,7 +95,7 @@
                             <ShoppingBag class="w-6 h-6" v-if="isReadyToBuy" />
                             {{
                                 product?.stock === 0 ? 'Agotado' :
-                                    (!isReadyToBuy ? 'Completa tu selección' : 'Apartar Set Completo')
+                                    (!isReadyToBuy ? 'Completa tu selección' : 'Agregar al carrito')
                             }}
                         </Button>
 

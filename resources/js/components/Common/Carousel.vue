@@ -46,8 +46,10 @@ const props = defineProps({
 const [emblaRef, emblaApi] = useEmblaCarousel(props.options);
 const selectedIndex = ref(0);
 let autoplayTimer;
+const isHovered = ref(false);
 
 const stopAutoplay = () => {
+    isHovered.value = true;
     if (autoplayTimer) {
         clearInterval(autoplayTimer);
         autoplayTimer = undefined;
@@ -55,6 +57,7 @@ const stopAutoplay = () => {
 };
 
 const startAutoplay = () => {
+    isHovered.value = false;
     stopAutoplay();
 
     if (!props.autoplay || props.items.length < 2 || !emblaApi.value) return;
@@ -63,6 +66,10 @@ const startAutoplay = () => {
         emblaApi.value?.scrollNext();
     }, props.autoplayInterval);
 };
+defineExpose({
+    stopAutoplay,
+    startAutoplay
+});
 
 watch(emblaApi, (api, _, onCleanup) => {
     if (!api) return;
@@ -90,6 +97,9 @@ onBeforeUnmount(stopAutoplay);
 const scrollTo = (index) => {
     emblaApi.value?.scrollTo(index);
 };
+
+
+
 </script>
 
 <template>
@@ -102,6 +112,7 @@ const scrollTo = (index) => {
         @mouseleave="startAutoplay"
         @focusin="stopAutoplay"
         @focusout="startAutoplay"
+        
     >
         <div
             v-if="showQuantity && items.length > 1"
@@ -138,11 +149,11 @@ const scrollTo = (index) => {
         </div>
 
         <!-- Botones -->
-        <template v-if="showControls && items.length > itemsToShow">
+        <template v-if="showControls && items.length > itemsToShow && isHovered">
             <button
                 type="button"
                 aria-label="Anterior"
-                class="absolute left-2 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center border-2 border-bull-blue bg-bull-neon text-bull-blue opacity-100 shadow-[2px_2px_0px_0px_rgba(0,39,49,1)] transition-[opacity,transform] hover:-translate-x-0.5 md:pointer-events-none md:opacity-0 md:group-hover/carousel:pointer-events-auto md:group-hover/carousel:opacity-100 md:focus-visible:pointer-events-auto md:focus-visible:opacity-100"
+                class="absolute left-2 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center border-2 border-bull-neon bg-bull-blue/30 text-bull-neon opacity-100 shadow-[2px_2px_0px_0px_rgba(0,39,49,1)] transition-[opacity,transform] hover:-translate-x-0.5 md:pointer-events-none md:opacity-0 md:group-hover/carousel:pointer-events-auto md:group-hover/carousel:opacity-100 md:focus-visible:pointer-events-auto md:focus-visible:opacity-100"
                 @click="emblaApi?.scrollPrev()"
             >
                 <ChevronLeft class="h-5 w-5" />
@@ -150,7 +161,7 @@ const scrollTo = (index) => {
             <button
                 type="button"
                 aria-label="Siguiente"
-                class="absolute right-2 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center border-2 border-bull-blue bg-bull-neon text-bull-blue opacity-100 shadow-[2px_2px_0px_0px_rgba(0,39,49,1)] transition-[opacity,transform] hover:translate-x-0.5 md:pointer-events-none md:opacity-0 md:group-hover/carousel:pointer-events-auto md:group-hover/carousel:opacity-100 md:focus-visible:pointer-events-auto md:focus-visible:opacity-100"
+                class="absolute right-2 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center border-2 border-bull-neon bg-bull-blue/30 text-bull-neon opacity-100 shadow-[2px_2px_0px_0px_rgba(0,39,49,1)] transition-[opacity,transform] hover:translate-x-0.5 md:pointer-events-none md:opacity-0 md:group-hover/carousel:pointer-events-auto md:group-hover/carousel:opacity-100 md:focus-visible:pointer-events-auto md:focus-visible:opacity-100"
                 @click="emblaApi?.scrollNext()"
             >
                 <ChevronRight class="h-5 w-5" />

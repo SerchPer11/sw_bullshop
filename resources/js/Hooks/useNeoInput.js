@@ -131,7 +131,16 @@ export function useNeoInput(props, emit) {
 			failValidation('El formato no es válido.');
 		} else if (pattern === 'password' && !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/.test(stringValue)) {
 			failValidation('La contraseña debe tener al menos 8 caracteres, incluyendo una letra mayúscula, una letra minúscula, un número y un carácter especial.');
+		} else if (pattern === 'postal-code' && !/^\d{5}$/.test(stringValue)) {
+			failValidation('Escribe un Código Postal válido de 5 dígitos.');
+		} else if (pattern === 'address' && !/^[a-zA-Z0-9áéíóúüÁÉÍÓÚÜñÑ\s.,\-#()/'°]+$/.test(stringValue)) {
+			failValidation('Contiene caracteres no permitidos para una dirección.');
+		} else if (pattern === 'url' && !/^(https?:\/\/)?([\w-]+(\.[\w-]+)+)([\w.,@?^=%&:/~+#-]*[\w@?^=%&/~+#-])?$/.test(stringValue)) {
+			failValidation('Escribe una URL válida.');
+		} else if (pattern === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(stringValue)) {
+			failValidation('Escribe una fecha válida en formato AAAA-MM-DD.');
 		}
+		
 
 		const valid = !hasLocalError.value;
 		emitValidity(valid);

@@ -25,8 +25,6 @@ const form = useForm({
     item_id: props.itemId,
     item_type: props.itemType,
 });
-console.log('itemId:', props.itemId);
-console.log('itemType:', props.itemType);
 const submit = () => {
     form.item_id = props.itemId;
     form.item_type = props.itemType;

@@ -2,37 +2,17 @@
 import { Receipt } from 'lucide-vue-next';
 import NeoCard from '@/components/Common/NeoCard.vue';
 import FormTitles from '@/components/Common/FormTitles.vue';
+import { useStaffOrder } from '../Composables/useStaffOrder';
 
-defineProps({
-    items: {
-        type: Array,
-        default: () => [],
-    },
-    itemName: {
-        type: Function,
-        required: true,
-    },
-    itemType: {
-        type: Function,
-        required: true,
-    },
-    itemImage: {
-        type: Function,
-        required: true,
-    },
-    packageProducts: {
-        type: Function,
-        required: true,
-    },
-    packageProductImage: {
-        type: Function,
-        required: true,
-    },
-    selectedVariantDetails: {
-        type: Function,
-        required: true,
-    },
-});
+const {
+    items,
+    itemName,
+    itemType,
+    itemImage,
+    packageProducts,
+    packageProductImage,
+    selectedVariantDetails,
+} = useStaffOrder();
 </script>
 
 <template>
@@ -51,6 +31,7 @@ defineProps({
                     :alt="itemName(item)"
                     class="h-24 w-24 shrink-0 border-2 border-bull-blue bg-bull-cream object-cover"
                     loading="lazy"
+                    decoding="async"
                 />
 
                 <div class="flex flex-1 flex-col gap-2">
@@ -111,6 +92,7 @@ defineProps({
                                 :alt="packageProduct.name"
                                 class="h-12 w-12 shrink-0 border border-bull-blue bg-white object-cover"
                                 loading="lazy"
+                                decoding="async"
                             />
                             <div class="min-w-0 flex-1">
                                 <p class="truncate font-bold text-bull-blue">

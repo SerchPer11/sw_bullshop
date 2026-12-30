@@ -4,6 +4,7 @@ import Separator from '@/components/Common/Separator.vue';
 import ProductCard from '@/components/Lobby/ProductCard.vue';
 import Carousel from '@/components/Common/Carousel.vue';
 import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
+import { ref } from 'vue';
 
 const props = defineProps({
     featPackageData: {
@@ -28,19 +29,37 @@ const topProducts = computed(() => [
 ]);
 
 const breakpoints = useBreakpoints(breakpointsTailwind)
+const showControls = ref(false);
 
 const valorProp = computed(() => {
     switch (true) {
         case breakpoints.lg.value:
+            showControls.value = true;
             return 3;
         case breakpoints.md.value:
+            showControls.value = true;
             return 2;
         case breakpoints.sm.value:
+            showControls.value = false;
             return 1;
         default:
+            showControls.value = false;
             return 1;
     }
 })
+const carrouselPadre = ref(null);
+
+const stopAutoplay = () => {
+    if (carrouselPadre.value) {
+        carrouselPadre.value.stopAutoplay();
+    }
+};
+
+const startAutoplay = () => {
+    if (carrouselPadre.value) {
+        carrouselPadre.value.startAutoplay();
+    }
+};
 </script>
 
 <template>
@@ -49,17 +68,20 @@ const valorProp = computed(() => {
         <div class=" md:max-w-3xl lg:max-w-7xl mx-auto">
             <Carousel
                 :items="topProducts"
-                :show-controls="topProducts.length > 1"
+                :show-controls="topProducts.length > 1 && showControls"
                 :itemsToShow="valorProp"
                 gap="gap-4 md:gap-6 lg:gap-8"
                 class="[--carousel-gap:24px] lg:[--carousel-gap:32px]"
                 autoplay
+                ref="carrouselPadre"
             >
                 <template #default="{ item: product }">
                     <ProductCard
                         :product="product"
                         :isFeatured="false"
                         :routeName="product.is_bundle ? 'package.show' : 'product.show'"
+                        :start-autoplay="startAutoplay"
+                        :stop-autoplay="stopAutoplay"
                     />
                 </template>
             </Carousel>

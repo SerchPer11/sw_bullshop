@@ -103,7 +103,7 @@ const assets = usePage().props.brandAssets;
     <div class="relative w-full max-w-md mx-auto lg:max-w-[360px] xl:max-w-[500px] flex justify-center lg:justify-end mt-10 mt-0 mb-20">
     <NeoCard bg="transparent">
         <img :src="assets.hero" alt="Bienvenido a BullShop"
-            class="w-full h-full object-cover object-center" loading="eager" />
+            class="w-full h-full object-cover object-center" loading="eager" fetchpriority="high" />
     </NeoCard>
     </div>
 </template>

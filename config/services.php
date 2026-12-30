@@ -44,4 +44,7 @@ return [
         'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
     ],
 
+    'copomex' => [
+        'token' => env('COPOMEX_TOKEN', 'pruebas'),
+    ],
 ];

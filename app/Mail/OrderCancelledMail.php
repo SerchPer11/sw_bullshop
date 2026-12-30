@@ -21,15 +21,15 @@ class OrderCancelledMail extends Mailable implements ShouldQueue
 
     public function envelope(): Envelope
     {
-        $isCash = (int) $this->order->payment_method === 1;
+        $hasRefund = in_array($this->order->payment_status, ['refunded', 'refund_pending', 'refund_failed'], true);
 
         return new Envelope(
             replyTo: [
                 new Address('bullshop.mex@gmail.com', 'Soporte BullShop'),
             ],
-            subject: $isCash
-                ? "Cancelación de tu pedido {$this->order->order_number} en BullShop"
-                : "Cancelación y reembolso de tu pedido {$this->order->order_number} en BullShop",
+            subject: $hasRefund
+                ? "Cancelación y reembolso de tu pedido {$this->order->order_number} en BullShop"
+                : "Cancelación de tu pedido {$this->order->order_number} en BullShop",
         );
     }
 
@@ -45,17 +45,38 @@ class OrderCancelledMail extends Mailable implements ShouldQueue
         $orderNumber = e($this->order->order_number);
         $totalAmount = number_format((float) $this->order->total_amount, 2);
         $isCash = (int) $this->order->payment_method === 1;
-        $heading = $isCash ? 'Pedido Cancelado' : 'Pedido Cancelado y Reembolsado';
-        $paymentMessage = $isCash
-            ? 'Tu pedido ha sido cancelado. Como elegiste pagar en efectivo, no se procesó ningún cargo.'
-            : 'Tu pedido ha sido cancelado y el reembolso en tu tarjeta ha sido procesado. El dinero se reflejará en tu cuenta en los próximos días dependiendo de tu banco.';
-        $paymentStatus = $isCash ? 'Cancelado' : 'Reembolsado';
-        $refundMessage = $isCash
-            ? ''
-            : "<strong>Monto reembolsado:</strong> \${$totalAmount} MXN";
-        $footer = $isCash
-            ? '<p>Si tienes alguna duda sobre la cancelación, responde a este correo y con gusto te ayudaremos.</p><p>Magno Chabelo &amp; El equipo BullShop</p>'
-            : '<p>Si tienes alguna duda sobre tu reembolso, responde a este correo y con gusto te ayudaremos.</p><p>Magno Chabelo &amp; El equipo BullShop</p>';
+        $isRefunded = $this->order->payment_status === 'refunded';
+        $refundPending = $this->order->payment_status === 'refund_pending';
+        $refundFailed = $this->order->payment_status === 'refund_failed';
+        $heading = match (true) {
+            $isRefunded => 'Pedido Cancelado y Reembolsado',
+            $refundPending => 'Pedido Cancelado y Reembolso en Proceso',
+            $refundFailed => 'Pedido Cancelado y Reembolso Pendiente de Revisión',
+            default => 'Pedido Cancelado',
+        };
+        $paymentMessage = match (true) {
+            $isRefunded => 'Tu pedido ha sido cancelado y el reembolso en tu tarjeta ha sido procesado. El dinero se reflejará en tu cuenta en los próximos días dependiendo de tu banco.',
+            $refundPending => 'Tu pedido fue cancelado y Stripe recibió la solicitud de reembolso. Te notificaremos cuando el banco confirme el resultado.',
+            $refundFailed => 'Tu pedido fue cancelado, pero Stripe no pudo completar el reembolso. Nuestro equipo revisará el caso y se pondrá en contacto contigo.',
+            $isCash => 'Tu pedido ha sido cancelado. Como elegiste pagar en efectivo, no se procesó ningún cargo.',
+            default => 'Tu pedido fue cancelado antes de completar el pago. No se realizó ningún cargo.',
+        };
+        $paymentStatus = match (true) {
+            $isRefunded => 'Reembolsado',
+            $refundPending => 'Reembolso en proceso',
+            $refundFailed => 'Reembolso pendiente de revisión',
+            default => 'Cancelado',
+        };
+        $hasRefund = in_array($this->order->payment_status, ['refunded', 'refund_pending', 'refund_failed'], true);
+        $refundMessage = match (true) {
+            $isRefunded => "<strong>Monto reembolsado:</strong> \${$totalAmount} MXN",
+            $refundPending => "<strong>Monto solicitado para reembolso:</strong> \${$totalAmount} MXN",
+            $refundFailed => "<strong>Monto en revisión:</strong> \${$totalAmount} MXN",
+            default => '',
+        };
+        $footer = $hasRefund
+            ? '<p>Si tienes alguna duda sobre tu reembolso, responde a este correo y con gusto te ayudaremos.</p><p>Magno Chabelo &amp; El equipo BullShop</p>'
+            : '<p>Si tienes alguna duda sobre la cancelación, responde a este correo y con gusto te ayudaremos.</p><p>Magno Chabelo &amp; El equipo BullShop</p>';
 
         return new Content(
             view: 'emails.welcome',

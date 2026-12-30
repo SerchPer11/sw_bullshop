@@ -10,6 +10,8 @@ class CustomerAddress extends Model
 {
     use SoftDeletes;
 
+    protected $table = 'customer_addresses';
+
     protected $fillable = [
         'user_id',
         'street',
@@ -19,6 +21,7 @@ class CustomerAddress extends Model
         'city',
         'state',
         'postal_code',
+        'references',
     ];
 
     public function user()

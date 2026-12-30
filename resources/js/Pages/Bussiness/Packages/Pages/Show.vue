@@ -22,8 +22,11 @@
                     <Carousel :items="pack?.photos ?? pack?.photos[0]" :show-controls="pack?.photos.length > 1"
                         showQuantity :itemsToShow="Number(1)" gap="gap-4 md:gap-6 lg:gap-8"
                         class="[--carousel-gap:24px] lg:[--carousel-gap:32px]" autoplay>
-                        <template #default="{ item: photo }">
+                        <template #default="{ item: photo, index }">
                             <img :src="photo?.url || '/placeholder.png'" :alt="pack?.name"
+                                :fetchpriority="index === 0 ? 'high' : 'auto'"
+                                :loading="index === 0 ? 'eager' : 'lazy'"
+                                decoding="async"
                                 class="w-full h-[300px] max-h-[300px] md:h-[560px] md:max-h-[580px]  border-2 border-bull-blue/20 aspect-responsive object-center object-contain" />
                         </template>
                     </Carousel>
@@ -65,7 +68,7 @@
                             <ShoppingBag class="w-6 h-6" v-if="isReadyToBuy && !isDisabled" />
                             {{
                                 pack?.stock === 0 ? 'Agotado' :
-                                    (!isReadyToBuy ? 'Completa tu selección' : isDisabled ? 'Límite alcanzado' : 'Apartar Set Completo')
+                                    (!isReadyToBuy ? 'Completa tu selección' : isDisabled ? 'Límite alcanzado' : 'Agregar al carrito')
                             }}
                         </Button>
 
@@ -89,7 +92,7 @@
             </div>
         </section>
         <WaitlistModal :open="showWaitlist" @update:open="(val) => showWaitlist = val" :itemId="pack?.id"
-            :itemType="package" :itemName="pack?.name" />
+            itemType="package" :itemName="pack?.name" />
         <PostAddToCartModal
             :show="showCartModal"
             :item="addedItem"

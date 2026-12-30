@@ -23,9 +23,9 @@ class OrderDeliveredMail extends Mailable implements ShouldQueue
     {
         return new Envelope(
             replyTo: [
-                new Address('bullshop.mex@gmail.com', 'Soporte BullShop'),
+                new Address('bullshop.mex@gmail.com', 'BullShop'),
             ],
-            subject: "¡Tu pedido {$this->order->order_number} ha sido entregado! | BullShop",
+            subject: "¡Tu pedido {$this->order->order_number} ha sido entregado!",
         );
     }
 

@@ -1,5 +1,4 @@
 <script setup>
-import { computed } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import {
     ClipboardList,
@@ -15,8 +14,7 @@ import Pagination from '@/components/Common/Pagination.vue';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { formatDate } from '@/Hooks/useDates';
-import { useFilters } from '@/Hooks/useFilters';
-import { useCan } from '@/Hooks/usePermissions.js';
+import { useStaffOrderList } from '../Composables/useStaffOrder';
 
 const props = defineProps({
     title: {
@@ -33,31 +31,17 @@ const props = defineProps({
     },
 });
 
-const { filters } = useFilters(props.filters, 'order.staff.index');
-
-const orders = computed(() => props.orders?.data ?? []);
-const pagination = computed(() => props.orders?.meta ?? {});
-
-const statusLabel = (status) => ({
-    pending: 'Pendiente de entrega',
-    preparing: 'En preparación',
-    reserved: 'Reservada',
-    completed: 'Completada',
-    delivered: 'Entregada (POS)',
-    cancelled: 'Cancelada',
-    refunded: 'Reembolsada',
-}[status] ?? status);
-
-const paymentStatusLabel = (status) => ({
-    paid: 'Pagado',
-    pending: 'Pendiente de pago',
-    refunded: 'Reembolsado',
-    cancelled: 'Cancelado',
-}[status] ?? status);
-
-const statusVariant = (status) => status === 'completed' ? 'neo-neon' : 'neo-dark';
-
-const paymentVariant = (status) => status === 'paid' ? 'neo-neon' : 'neo-pink';
+const {
+    filters,
+    orders,
+    pagination,
+    displayOrderStatus,
+    statusLabel,
+    paymentStatusLabel,
+    statusVariant,
+    paymentVariant,
+    canViewOrder,
+} = useStaffOrderList(props);
 </script>
 
 <template>
@@ -145,8 +129,8 @@ const paymentVariant = (status) => status === 'paid' ? 'neo-neon' : 'neo-pink';
                             </div>
 
                             <div class="flex flex-wrap gap-3">
-                                <Badge :variant="statusVariant(order.order_status)" shape="pill">
-                                    {{ statusLabel(order.order_status) }}
+                                <Badge :variant="statusVariant(displayOrderStatus(order))" shape="pill">
+                                    {{ statusLabel(displayOrderStatus(order)) }}
                                 </Badge>
                                 <Badge :variant="paymentVariant(order.payment_status)" shape="pill">
                                     {{ paymentStatusLabel(order.payment_status) }}
@@ -159,7 +143,7 @@ const paymentVariant = (status) => status === 'paid' ? 'neo-neon' : 'neo-pink';
                                 class="w-full"
                                 route-name="order.staff.show"
                                 :parameter="order.order_number"
-                                v-if="useCan('order.staff.show')"
+                                v-if="canViewOrder"
                             >
                                 <Eye class="h-5 w-5" />
                                 Ver detalle

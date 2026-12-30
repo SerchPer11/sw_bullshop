@@ -162,6 +162,8 @@ const emit = defineEmits([
                     <img
                         :src="getItemImage(product)"
                         :alt="product.name"
+                        loading="lazy"
+                        decoding="async"
                         class="h-16 w-16 shrink-0 border-2 border-bull-neon bg-white object-cover"
                     />
                     <div class="min-w-0 flex-1">
@@ -256,6 +258,8 @@ const emit = defineEmits([
                         <img
                             :src="getItemImage(pkg)"
                             :alt="pkg.name"
+                            loading="lazy"
+                            decoding="async"
                             class="h-16 w-16 shrink-0 border-2 border-bull-neon bg-white object-cover"
                         />
                         <div>

@@ -4,7 +4,7 @@ import './bootstrap';
 import { createInertiaApp, router } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createApp, Fragment, h } from 'vue';
-import { ZiggyVue } from '../../vendor/tightenco/ziggy';
+import { route as ziggyRoute, ZiggyVue } from '../../vendor/tightenco/ziggy';
 import { Toaster } from '@/components/ui/sonner';
 import { error422, messageSuccess, infoMessage } from '@/lib/alerts';
 import { createPinia } from 'pinia';
@@ -42,6 +42,16 @@ createInertiaApp({
     setup({ el, App, props, plugin }) {
         showFlashMessages(props.initialPage?.props?.flash);
 
+        const ziggy = props.initialPage?.props?.ziggy;
+
+        if (!ziggy) {
+            throw new Error('Missing Ziggy configuration in initial Inertia props.');
+        }
+
+        globalThis.Ziggy = ziggy;
+        globalThis.route = (name, params, absolute, config = ziggy) =>
+            ziggyRoute(name, params, absolute, config);
+
         return createApp({
             render: () => h(Fragment, [
                 h(Toaster, { 
@@ -52,7 +62,7 @@ createInertiaApp({
             ]),
         })
             .use(plugin)
-            .use(ZiggyVue)
+            .use(ZiggyVue, ziggy)
             .use(pinia)
             .mount(el);
     },

@@ -21,7 +21,7 @@ class CollectionController extends Controller
     public function index()
     {
         $packagesData = Package::where('is_active', true)
-            ->with('photos')
+            ->with(['photos', 'products.variants', 'products.photos'])
             ->orderBy('created_at', 'desc')
             ->get();
 
@@ -37,6 +37,14 @@ class CollectionController extends Controller
             'description' => 'Equipamiento táctico y streetwear diseñado específicamente para la anatomía de tu bulldog. Ediciones limitadas.',
             'packagesData' => PackageResource::collection($packagesData),
             'productsData' => ProductResource::collection($productsData),
+        ])->withViewData([
+            'meta' => [
+                'title' => 'Colección de productos para Bulldogs | BullShop',
+                'description' => 'Equipamiento táctico y streetwear diseñado específicamente para la anatomía de tu bulldog. Ediciones limitadas.',
+                'image' => asset('Images/Logo/logo_pink.webp'),
+                'url' => route('collection.index'),
+                'type' => 'website',
+            ],
         ]);
     }
 }
