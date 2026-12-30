@@ -134,4 +134,9 @@ return [
 
     'online_sales_enabled' => env('STORE_ONLINE_SALES', true),
 
+    'shipping' => [
+        'flat_rate' => (float) env('SHIPPING_FLAT_RATE', 149),
+        'free_threshold' => env('FREE_SHIPPING_THRESHOLD') ? (float) env('FREE_SHIPPING_THRESHOLD') : null,
+    ],
+
 ];

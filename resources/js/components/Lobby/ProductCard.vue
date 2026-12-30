@@ -25,6 +25,14 @@ const props = defineProps({
         type: Boolean,
         default: true
     },
+    stopAutoplay: {
+        type: Function,
+        required: false
+    },
+    startAutoplay: {
+        type: Function,
+        required: false
+    }
 });
 
 const { isLoading, setLoading } = useLoading();
@@ -137,17 +145,24 @@ const discountPercentage = computed(() => {
 
             <Carousel
                 :items="productPhotos"
-                :show-controls="productPhotos.length > 1"
+                :show-controls="false"
                 showQuantity
                 :itemsToShow="Number(1)"
                 class="h-full w-full p-2"
                 autoplay
+                @touchstart.stop="stopAutoplay"
+                @mousedown.stop="stopAutoplay"
+                @pointerdown.stop="stopAutoplay"
+                @touchend="startAutoplay"
+                @mouseup="startAutoplay"
+                @mouseleave="startAutoplay"
             >
                 <template #default="{ item: photo }">
                     <img
                         :src="photo.url"
                         :alt="product.name"
                         loading="lazy"
+                        decoding="async"
                         class="w-full h-full aspect-responsive object-center object-contain transition-transform duration-300"
                         :class="{
                             'group-hover:scale-105': product.stock > 0 || product.is_bundle,

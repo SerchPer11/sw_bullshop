@@ -4,7 +4,8 @@ export const useCheckoutinfoStore = defineStore('checkoutinfo', {
     state: () => ({
         email: null,
         create_account: false,
-        payment_method: null,
+        save_address: false,
+        payment_method: 2,
         coupon_code_id: null,
         applied_coupon: null,
         shipping: {
@@ -16,7 +17,8 @@ export const useCheckoutinfoStore = defineStore('checkoutinfo', {
             colony: null,
             state: null,
             city: null,
-            zip: null,
+            postal_code: null,
+            references: null,
             phone: null
         },
     }),

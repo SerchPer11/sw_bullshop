@@ -2,6 +2,12 @@
 
 namespace App\Providers;
 
+use App\Models\Bussiness\Package;
+use App\Models\Bussiness\Product;
+use App\Models\Bussiness\ProductVariant;
+use App\Observers\PackageObserver;
+use App\Observers\ProductObserver;
+use App\Observers\ProductVariantObserver;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Mail;
@@ -25,6 +31,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Product::observe(ProductObserver::class);
+        Package::observe(PackageObserver::class);
+        ProductVariant::observe(ProductVariantObserver::class);
+
         Vite::prefetch(concurrency: 3);
 
         VerifyEmail::toMailUsing(function (object $notifiable, string $url): MailMessage {

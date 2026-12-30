@@ -27,6 +27,7 @@ class StoreCheckoutRequest extends FormRequest
             'email' => ['required', 'email', 'max:255'],
             'timezone' => ['nullable', 'string', 'timezone'],
             'create_account' => ['boolean'],
+            'save_address' => ['boolean'],
             'password' => ['string', 'nullable', 'required_if:create_account,true', Password::defaults()],
             'password_confirmation' => ['string', 'nullable', 'required_if:create_account,true', 'same:password'],
             'payment_method' => ['required', 'integer', 'in:1,2'],
@@ -40,8 +41,9 @@ class StoreCheckoutRequest extends FormRequest
             'shipping.colony' => ['nullable', 'string', 'max:255'],
             'shipping.state' => ['nullable', 'string', 'max:255'],
             'shipping.city' => ['nullable', 'string', 'max:255'],
-            'shipping.zip' => ['nullable', 'string', 'max:255'],
+            'shipping.postal_code' => ['nullable', 'string', 'max:255'],
             'shipping.phone' => ['nullable', 'string', 'max:20'],
+            'shipping.references' => ['nullable', 'string', 'max:255'],
             'cart_items' => ['required', 'array'],
             'terms_accepted' => ['required', 'boolean', 'accepted'],
         ];
@@ -64,8 +66,9 @@ class StoreCheckoutRequest extends FormRequest
             'shipping.colony' => 'Colonia',
             'shipping.state' => 'Estado',
             'shipping.city' => 'Ciudad',
-            'shipping.zip' => 'Código Postal',
+            'shipping.postal_code' => 'Código Postal',
             'shipping.phone' => 'Teléfono',
+            'shipping.references' => 'Referencias',
         ];
     }
 }

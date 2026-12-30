@@ -119,8 +119,7 @@ const handleOpenChange = (value) => {
                 
                 <Button variant="neo-neon" size="xl" class="w-full text-xl uppercase tracking-wider"
                     routeName="checkout.index" title="Proceder al pago" >
-                    Proceder a pagar
-                    <ArrowRight class="w-6 h-6 hidden md:block"/>
+                    Proceder al pago
                 </Button>
             </div>
         </SheetContent>

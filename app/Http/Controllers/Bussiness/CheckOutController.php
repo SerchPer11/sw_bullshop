@@ -6,13 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Bussiness\StoreCheckoutRequest;
 use App\Http\Resources\Bussiness\OrderResource;
 use App\Http\Services\CheckoutService;
-use App\Models\Bussiness\Coupon;
 use App\Models\Bussiness\Order;
-use App\Models\Bussiness\ProductVariant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Inertia\Inertia;
+use Illuminate\Support\Facades\Auth;
+use App\Http\Resources\User\CustomerAddressResource;
+use App\Models\Users\CustomerAddress;
+
+
 
 class CheckOutController extends Controller
 {
@@ -31,9 +36,15 @@ class CheckOutController extends Controller
 
     public function index()
     {
+        $addresses = null;
+        if(Auth::check()) {
+            $addresses = CustomerAddress::where('user_id', Auth::id())->get();
+            $addresses = CustomerAddressResource::collection($addresses);
+        }
         return Inertia::render("{$this->source}Pages/Index", [
             'title' => 'Checkout',
             'route' => $this->route,
+            'addresses' => $addresses,
         ]);
     }
 
@@ -102,5 +113,39 @@ class CheckOutController extends Controller
 
         return redirect()->route('checkout.index')
             ->with('error', 'El pago fue cancelado. Por favor, intenta de nuevo.');
+    }
+
+    // get addess with cp
+    public function getAddress(String $cp)
+    {
+
+        if (! preg_match('/^\d{5}$/', $cp)) {
+            return response()->json(['error' => 'Código postal inválido'. $cp], 422);
+        }
+
+        $data = Cache::rememberForever("sepomex_cp_{$cp}", function () use ($cp) {
+            $response = Http::timeout(4)->get("https://api.copomex.com/query/info_cp/{$cp}", [
+                'type' => 'simplified',
+                'token' => config('services.copomex.token'), // o 'pruebas' en local
+            ]);
+
+            if (! $response->successful() || $response->json('error')) {
+                return null;
+            }
+
+            return $response->json('response');
+        });
+
+        if (! $data) {
+            Cache::forget("sepomex_cp_{$cp}");
+            return response()->json(['found' => false], 404);
+        }
+
+        return response()->json([
+            'found' => true, 
+            'state' => $data['estado'],
+            'city' => $data['municipio'],
+            'colonies' => $data['asentamiento'],
+        ]);
     }
 }

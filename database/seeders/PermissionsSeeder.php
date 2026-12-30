@@ -2,12 +2,11 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
-use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Role;
-use App\Models\User;
-use Spatie\Permission\Models\Permission;
 use App\Models\Security\Module;
+use App\Models\User;
+use Illuminate\Database\Seeder;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 class PermissionsSeeder extends Seeder
 {
@@ -37,15 +36,15 @@ class PermissionsSeeder extends Seeder
             'email_verified_at' => now(),
         ]);
         $staff->assignRole($roleStaff);
-    /*
-        $customer = User::create([
-            'name' => 'Sergio',
-            'lastname' => 'Peralta',
-            'email' => 'serchypq04@gmail.com',
-            'password' => bcrypt('12345678'),
-            'email_verified_at' => now(),
-        ]);
-        $customer->assignRole($roleCustomer);*/
+        /*
+            $customer = User::create([
+                'name' => 'Sergio',
+                'lastname' => 'Peralta',
+                'email' => 'serchypq04@gmail.com',
+                'password' => bcrypt('12345678'),
+                'email_verified_at' => now(),
+            ]);
+            $customer->assignRole($roleCustomer);*/
 
         // CREAR MODULOS PARA EL SISTEMA
         Module::create([
@@ -53,7 +52,6 @@ class PermissionsSeeder extends Seeder
             'description' => 'Modulo para gestionar los eventos de la tienda.',
             'key' => 'event',
         ]);
-
 
         // CREAR PERMISOS PARA ADMIN Y STAFF
 
@@ -66,6 +64,13 @@ class PermissionsSeeder extends Seeder
         Permission::create(['name' => 'order.staff.show', 'guard_name' => 'web', 'description' => 'Permiso para ver el detalle de un apartado de evento.', 'module_key' => 'event']);
         Permission::create(['name' => 'order.staff.update', 'guard_name' => 'web', 'description' => 'Permiso para confirmar pago y entrega.', 'module_key' => 'event']);
         Permission::create(['name' => 'order.staff.delete', 'guard_name' => 'web', 'description' => 'Permiso para cancelar pedidos.', 'module_key' => 'event']);
+        Permission::firstOrCreate(
+            ['name' => 'order.staff.return', 'guard_name' => 'web'],
+            [
+                'description' => 'Permiso para inspeccionar devoluciones y procesar reembolsos.',
+                'module_key' => 'event',
+            ],
+        );
 
         $adminPermissions = Permission::all();
         $roleAdmin->syncPermissions($adminPermissions);
@@ -79,6 +84,6 @@ class PermissionsSeeder extends Seeder
             'order.staff.show',
             'order.staff.update',
         ]);
-        
+
     }
 }

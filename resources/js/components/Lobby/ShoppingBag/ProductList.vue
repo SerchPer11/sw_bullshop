@@ -18,7 +18,8 @@
                         class="h-24 w-24 border-2 border-bull-blue bg-white flex-shrink-0 my-auto hover:translate-x-[2px] hover:translate-y-[2px] transition-all"
                         :href="item?.type == 'variant' ? route('product.show', item.slug) : route('package.show', item.slug)"
                         title="Ver detalles del producto">
-                        <img :src="item.image" :alt="item.name" class="h-full w-full object-contain p-1" />
+                        <img :src="item.image" :alt="item.name" loading="lazy" decoding="async"
+                            class="h-full w-full object-contain p-1" />
                     </Link>
 
                     <!-- Info del item -->
@@ -100,7 +101,6 @@ const isMobile = computed(() => {
         case breakpoints.md.value:
             return true;
         case breakpoints.sm.value:
-            console.log('sm breakpoint');
             return true;
         default:
             return true;

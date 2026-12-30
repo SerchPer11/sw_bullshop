@@ -71,6 +71,8 @@
                                 v-if="item.image"
                                 :src="item.image"
                                 :alt="item.name"
+                                loading="lazy"
+                                decoding="async"
                                 class="w-20 h-20 object-cover border-2 border-bull-blue shrink-0 bg-bull-cream"
                             />
                             <div class="flex-1 min-w-0">

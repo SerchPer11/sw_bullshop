@@ -1,23 +1,26 @@
 <script setup>
-import { computed } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import {
     ArrowLeft,
     ChevronDown,
     ClipboardList,
-    Clock3,
     CreditCard,
     Gift,
     Info,
     Mail,
     MapPin,
-    PackageCheck,
     Receipt,
     Search,
     ShoppingBag,
     User,
     CircleDollarSign,
-    Undo2
+    Undo2,
+    Truck,
+    FileDigit,
+    Package,
+    PackageCheck,
+    Link,
+    Clock2
 } from 'lucide-vue-next';
 import MainLayout from '@/Layouts/Lobby/MainLayout.vue';
 import NeoCard from '@/components/Common/NeoCard.vue';
@@ -28,7 +31,7 @@ import { Badge } from '@/components/ui/badge';
 import NeoInput from '@/components/Common/NeoInput.vue';
 import { useOrderTracking } from '../Composables/useOrderTracking';
 import { formatDate } from '@/Hooks/useDates';
-import { useFilters } from '@/Hooks/useFilters';
+import OrderReturnHistory from '../Components/OrderReturnHistory.vue';
 
 const props = defineProps({
     title: {
@@ -53,13 +56,13 @@ const props = defineProps({
     },
 });
 
-const { filters } = useFilters(props.filters, 'order.my-orders');
-
 const {
     form,
     selectedOrderId,
     visibleOrders,
     guestOrder,
+    filters,
+    pagination,
     submit,
     toggleOrder,
     orderItems,
@@ -69,13 +72,13 @@ const {
     itemImage,
     selectedVariantDetails,
     paymentLabel,
+    displayOrderStatus,
     statusLabel,
     paymentStatusLabel,
     statusVariant,
     totalAmountColor,
+    selectCarrier
 } = useOrderTracking(props);
-
-const pagination = computed(() => props.orders?.meta ?? {});
 </script>
 
 <template>
@@ -180,8 +183,8 @@ const pagination = computed(() => props.orders?.meta ?? {});
                                 </div>
                             </div>
                             <div class="flex flex-col items-start gap-3 md:items-end">
-                                <Badge :variant="statusVariant(currentOrder.order_status)" shape="pill">
-                                    {{ statusLabel(currentOrder.order_status) }}
+                                <Badge :variant="statusVariant(displayOrderStatus(currentOrder))" shape="pill">
+                                    {{ statusLabel(displayOrderStatus(currentOrder)) }}
                                 </Badge>
                                 <p class="text-2xl font-black" :class="totalAmountColor(currentOrder.order_status)">${{ currentOrder.total_amount }}</p>
                             </div>
@@ -195,7 +198,7 @@ const pagination = computed(() => props.orders?.meta ?? {});
                                     <div>
                                         <p class="text-xs font-bold uppercase text-bull-blue/50">Estado</p>
                                         <p class="font-black text-bull-blue leading-tight">{{
-                                            statusLabel(currentOrder.order_status) }}</p>
+                                            statusLabel(displayOrderStatus(currentOrder)) }}</p>
                                     </div>
                                 </div>
 
@@ -247,6 +250,7 @@ const pagination = computed(() => props.orders?.meta ?? {});
                                             <div v-for="item in orderItems(currentOrder)" :key="item.id"
                                                 class="flex flex-col gap-4 border-2 border-bull-blue bg-white p-4 sm:flex-row">
                                                 <img :src="itemImage(item)" :alt="itemName(item)"
+                                                    loading="lazy" decoding="async"
                                                     class="h-24 w-24 flex-shrink-0 border-2 border-bull-blue object-cover">
                                                 <div class="flex flex-1 flex-col gap-2">
                                                     <div class="flex flex-col justify-between gap-2 sm:flex-row">
@@ -301,7 +305,7 @@ const pagination = computed(() => props.orders?.meta ?? {});
                                     </div>
 
                                     <div class="flex flex-col gap-6">
-                                        <NeoCard bg="white-neon" variant="flat" padding="p-5">
+                                        <NeoCard bg="white-blue" variant="flat" padding="p-5">
                                             <FormTitles title="Resumen" subtitle="Desglose de tu compra"
                                                 :icon="Receipt" />
                                             <div class="mt-5 flex flex-col gap-3 text-sm font-bold text-bull-blue/80">
@@ -319,11 +323,11 @@ const pagination = computed(() => props.orders?.meta ?? {});
                                                     <span>
                                                         Cupón{{ currentOrder.coupon_code ? ` (${currentOrder.coupon_code})` : '' }}
                                                     </span>
-                                                    <span>- ${{ currentOrder.coupon_discount_amount }}</span>
+                                                    <span>- ${{ currentOrder.coupon_discount_amount.toFixed(2) }}</span>
                                                 </div>
                                                 <div class="flex justify-between gap-4">
                                                     <span>Envío</span>
-                                                    <span>${{ currentOrder.shipping_cost }}</span>
+                                                    <span>{{ Number(currentOrder.shipping_cost) === 0 ? "Gratis" : `$${currentOrder.shipping_cost}` }}</span>
                                                 </div>
                                                 <div
                                                     class="flex justify-between gap-4 border-t-4 border-bull-blue pt-3 text-xl font-black text-bull-blue">
@@ -354,8 +358,50 @@ const pagination = computed(() => props.orders?.meta ?? {});
                                                 </p>
                                             </div>
                                         </NeoCard>
+
+                                        <NeoCard bg="white" variant="flat" padding="p-5">
+                                            <FormTitles title="Envío" subtitle="Información de envio"
+                                                :icon="Package" />
+                                                
+                                            <div class="mt-5 flex flex-col gap-3 text-sm">
+                                                <p v-if="currentOrder.shipping_carrier"
+                                                    class="flex items-start gap-2 font-bold text-bull-blue">
+                                                    <Clock2 class="mt-0.5 h-4 w-4 flex-shrink-0 text-bull-pink" />
+                                                    {{currentOrder.shipped_at ? `Enviado el ${currentOrder.shipped_at?.human}` : 'Pendiente de envío'}}
+                                                </p>
+                                                <p v-if="currentOrder.delivered_at?.human"
+                                                    class="flex items-start gap-2 font-bold text-bull-blue">
+                                                    <PackageCheck class="mt-0.5 h-4 w-4 flex-shrink-0 text-bull-neon" />
+                                                    Entregado el {{ currentOrder.delivered_at.human }}
+                                                </p>
+                                                <p v-if="currentOrder.shipping_carrier" class="flex items-start gap-2 font-bold text-bull-blue">
+                                                    <Truck class="mt-0.5 h-4 w-4 flex-shrink-0 text-bull-pink" />
+                                                    {{ selectCarrier(currentOrder.shipping_carrier) }}
+                                                </p>
+                                                <p v-if="currentOrder.tracking_number"
+                                                    class="flex items-start gap-2 font-bold text-bull-blue">
+                                                    <FileDigit class="mt-0.5 h-4 w-4 flex-shrink-0 text-bull-pink" />
+                                                    {{ currentOrder.tracking_number }}
+                                                </p>
+                                            </div>
+                                            <div class="mt-5 flex flex-col gap-3 text-sm items-center">
+                                                <p v-if="currentOrder.is_gift"
+                                                    class="flex items-start gap-2 font-bold text-bull-blue">
+                                                    <Gift class="mt-0.5 h-4 w-4 flex-shrink-0 text-bull-pink" />
+                                                    Es un regalo
+                                                </p>
+                                                <p v-if="currentOrder.tracking_url "
+                                                    class="flex items-start gap-2 font-bold text-bull-blue">
+                                                    <Button :href="currentOrder.tracking_url" target="_blank" variant="neo-aqua" :icon="Link">
+                                                        Ver seguimiento
+                                                    </Button>
+                                                </p>
+                                            </div>
+                                        </NeoCard>
                                     </div>
                                 </div>
+
+                                <OrderReturnHistory :returns="currentOrder.returns ?? []" />
 
                                 <div v-if="currentOrder.notes || currentOrder.gift_message"
                                     class="grid gap-4 md:grid-cols-2">

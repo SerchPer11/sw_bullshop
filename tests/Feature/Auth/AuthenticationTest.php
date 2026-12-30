@@ -17,6 +17,14 @@ class AuthenticationTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_lobby_url_permanently_redirects_to_home(): void
+    {
+        $response = $this->get('/lobby');
+
+        $response->assertStatus(301);
+        $this->assertSame('/', $response->headers->get('Location'));
+    }
+
     public function test_users_can_authenticate_using_the_login_screen(): void
     {
         $user = User::factory()->create();

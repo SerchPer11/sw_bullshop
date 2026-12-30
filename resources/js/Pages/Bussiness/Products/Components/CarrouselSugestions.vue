@@ -11,12 +11,15 @@
                 class="[--carousel-gap:24px] lg:[--carousel-gap:32px]"
                 autoplay
                 itemsToShow="3"
+                ref="carrouselPadre"
             >
                 <template #default="{ item: product }">
                     <ProductCard
                         :product="product"
                         :isFeatured="false"
                         routeName="package.show"
+                        :start-autoplay="startAutoplay"
+                        :stop-autoplay="stopAutoplay"
                     />
                 </template>
             </Carousel>
@@ -31,6 +34,7 @@
     import ProductCard from '@/components/Lobby/ProductCard.vue';
     import Carousel from '@/components/Common/Carousel.vue';
     import { useBreakpoints, breakpointsTailwind } from '@vueuse/core'
+    import { ref } from 'vue';
 
     const breakpoints = useBreakpoints(breakpointsTailwind);
 
@@ -53,7 +57,21 @@
             return 1;
         default:
             return 1;
-    }
-})
+        }
+    })
+
+    const carrouselPadre = ref(null);
+
+    const stopAutoplay = () => {
+        if (carrouselPadre.value) {
+            carrouselPadre.value.stopAutoplay();
+        }
+    };
+
+    const startAutoplay = () => {
+        if (carrouselPadre.value) {
+            carrouselPadre.value.startAutoplay();
+        }
+    };
 
 </script>

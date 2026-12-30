@@ -1,17 +1,23 @@
 import { computed, ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
+import { useFilters } from '@/Hooks/useFilters';
+import { useOrderData } from './useOrderData';
+import { carrierLabel } from './orderCarriers';
 
-function unwrapResource(resource) {
-    return resource?.data ?? resource ?? null;
-}
-
-function resourceCollection(resource) {
-    const value = unwrapResource(resource);
-
-    return Array.isArray(value) ? value : [];
-}
-
-export function useOrderTracking(props) {
+export function useOrderTracking(props = {}) {
+    const {
+        unwrapResource,
+        resourceCollection,
+        displayOrderStatus,
+        orderItems,
+        packageProducts,
+        productVariants,
+        itemName,
+        itemType,
+        itemImage,
+        selectedVariantDetails,
+        paymentStatusLabel,
+    } = useOrderData();
     const form = useForm({
         order_number: '',
         email: '',
@@ -21,6 +27,8 @@ export function useOrderTracking(props) {
     const ordersList = computed(() => resourceCollection(props.orders));
     const guestOrder = computed(() => unwrapResource(props.order));
     const visibleOrders = computed(() => guestOrder?.value ? [guestOrder?.value] : ordersList.value);
+    const { filters } = useFilters(props.filters, 'order.my-orders');
+    const pagination = computed(() => props.orders?.meta ?? {});
 
     function submit() {
         form.post(route('order.search'));
@@ -28,88 +36,6 @@ export function useOrderTracking(props) {
 
     function toggleOrder(orderId) {
         selectedOrderId.value = selectedOrderId.value === orderId ? null : orderId;
-    }
-
-    function orderItems(order) {
-        return resourceCollection(order?.items);
-    }
-
-    function product(item) {
-        return unwrapResource(item?.products);
-    }
-
-    function packageData(item) {
-        return unwrapResource(item?.packages);
-    }
-
-    function packageProducts(item) {
-        return resourceCollection(packageData(item)?.products);
-    }
-
-    function productVariants(item) {
-        return resourceCollection(product(item)?.variants);
-    }
-
-    function itemName(item) {
-        return product(item)?.name ?? packageData(item)?.name ?? 'Artículo no disponible';
-    }
-
-    function itemType(item) {
-        return product(item) ? 'Producto' : packageData(item) ? 'Paquete' : 'Artículo';
-    }
-
-    function itemImage(item) {
-        return resourceCollection(product(item)?.photos)[0]?.url
-            ?? resourceCollection(packageData(item)?.photos)[0]?.url
-            ?? '/placeholder.png';
-    }
-
-    function selectedVariant(item, productId = null) {
-        const selections = item?.selected_package_variants ?? {};
-        const variantId = productId === null
-            ? item?.attributes_selected?.variant_id
-            : selections[productId] ?? selections[String(productId)];
-        const variants = productId === null
-            ? productVariants(item)
-            : packageProducts(item)
-                .find(({ id }) => String(id) === String(productId))
-                ?.variants;
-
-        return resourceCollection(variants).find(({ id }) => String(id) === String(variantId));
-    }
-
-    function formatVariantAttributes(attributes) {
-        if (typeof attributes === 'string') {
-            try {
-                attributes = JSON.parse(attributes);
-            } catch {
-                return [];
-            }
-        }
-
-        if (!attributes || typeof attributes !== 'object') {
-            return [];
-        }
-
-        return Object.entries(attributes).map(([key, value]) => {
-            const label = key.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-            const formattedValue = Array.isArray(value) ? value.join(', ') : String(value);
-
-            return `${label}: ${formattedValue}`;
-        });
-    }
-
-    function selectedVariantDetails(item, productId = null) {
-        const variant = selectedVariant(item, productId);
-        const fallbackName = productId === null
-            ? item?.attributes_selected?.variant_name
-            : null;
-        const attributes = formatVariantAttributes(variant?.attributes);
-
-        return {
-            name: variant?.name ?? fallbackName ?? 'Variante no disponible',
-            attributes,
-        };
     }
 
     function paymentLabel(paymentMethod) {
@@ -123,28 +49,28 @@ export function useOrderTracking(props) {
             pending: 'Pendiente',
             preparing: 'En preparación',
             reserved: 'Apartado',
-            shipped: 'En preparación',
+            shipped: 'Enviado',
             completed: 'Completado',
             delivered: 'Entregado (POS)',
             cancelled: 'Cancelado',
-        }[status] ?? status;
-    }
-
-    function paymentStatusLabel(status) {
-        return {
-            pending: 'Pendiente',
-            paid: 'Pagado',
-            refunded: 'Reembolsado',
-            cancelled: 'Cancelado',
+            returned: 'Devuelta',
+            partially_returned: 'Devolución parcial',
+            return_pending: 'Devolución en proceso',
+            return_failed: 'Devolución pendiente de revisión',
         }[status] ?? status;
     }
 
     function statusVariant(status) {
         return {
             pending: 'neo-dark',
-            preparing: 'neo-neon',
+            preparing: 'neo-aqua',
+            shipped: 'neo-blue',
             cancelled: 'neo-pink',
             delivered: 'neo-blue',
+            returned: 'neo-pink',
+            partially_returned: 'neo-aqua',
+            return_pending: 'neo-aqua',
+            return_failed: 'neo-pink',
         }[status] ?? 'default';
     }
 
@@ -157,11 +83,18 @@ export function useOrderTracking(props) {
         }[status] ?? 'text-bull-blue';
     }
 
+    function selectCarrier(carrier) {
+        return carrierLabel(carrier);
+    }
+
     return {
         form,
         selectedOrderId,
         visibleOrders,
         guestOrder,
+        displayOrderStatus,
+        filters,
+        pagination,
         submit,
         toggleOrder,
         orderItems,
@@ -176,5 +109,6 @@ export function useOrderTracking(props) {
         paymentStatusLabel,
         statusVariant,
         totalAmountColor,
+        selectCarrier
     };
 }

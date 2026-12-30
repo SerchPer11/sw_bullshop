@@ -8,7 +8,7 @@ export const badgeVariants = cva(
     variants: {
       variant: {
         default: 'border-transparent bg-bull-blue text-white',
-        'neo-blue': 'bg-bull-blue text-bull-neon border-transparent',
+        'neo-blue': 'bg-bull-blue text-bull-neon border border-bull-neon',
         'neo-neon': 'bg-bull-neon text-bull-blue border border-bull-blue',
         'neo-pink': 'bg-bull-pink text-white border border-bull-blue',
         'neo-aqua': 'bg-bull-aqua text-white border border-bull-blue',

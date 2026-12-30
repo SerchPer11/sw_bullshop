@@ -2,18 +2,14 @@
 import { Gift, Info, Mail, Phone, User } from 'lucide-vue-next';
 import NeoCard from '@/components/Common/NeoCard.vue';
 import FormTitles from '@/components/Common/FormTitles.vue';
+import { useStaffOrder } from '../Composables/useStaffOrder';
 
-defineProps({
-    order: {
-        type: Object,
-        required: true,
-    },
-});
+const { currentOrder: order } = useStaffOrder();
 </script>
 
 <template>
     <NeoCard bg="white" padding="p-6">
-        <FormTitles title="Cliente" subtitle="Datos de la orden" :icon="User" />
+        <FormTitles title="Cliente" subtitle="Datos del cliente." :icon="User" />
 
         <div class="mt-5 flex flex-col gap-3 text-sm font-bold text-bull-blue">
             <p class="text-base font-black">{{ order.customer_name }}</p>

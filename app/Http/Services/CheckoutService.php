@@ -18,7 +18,6 @@ use App\Models\Users\CustomerProfile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -128,7 +127,7 @@ class CheckoutService
             $productDiscount = round(max(0, $subtotal - $saleTotal), 2);
             $discount = round($productDiscount + $couponDiscount, 2);
 
-            $shippingCost = 0; // por ahora no hay envio, pero si se agrega, se puede calcular aquí
+            $shippingCost = $this->calculateShippingCost($subtotal);
             $totalAmount = round(max(0, $saleTotal - $couponDiscount + $shippingCost), 2);
 
             // Manejo de usuario: si el usuario no está logueado y quiere crear cuenta, se crea el usuario
@@ -159,6 +158,17 @@ class CheckoutService
             // Errores graves
             throw ValidationException::withMessages(['error' => 'Ocurrió un error al procesar tu pedido. Intenta de nuevo.', 'details' => $e->getMessage()]);
         }
+    }
+
+    public function calculateShippingCost(float $cartSubtotal): float
+    {
+        $freeShippingThreshold = config('app.shipping.free_threshold');
+
+        if ($freeShippingThreshold !== null && $cartSubtotal >= (float) $freeShippingThreshold) {
+            return 0.0;
+        }
+
+        return (float) config('app.shipping.flat_rate');
     }
 
     public function queueOrderConfirmation(Order $order): void
@@ -254,12 +264,27 @@ class CheckoutService
     public function manageUser(array $data): ?User
     {
         if (Auth::check()) {
-            return Auth::user();
+            $user = Auth::user();
+            $hasSavedAddress = CustomerAddress::where('user_id', $user->id)->exists();
+
+            if ($hasSavedAddress || ($data['save_address'] ?? false)) {
+                CustomerAddress::updateOrCreate(
+                    ['user_id' => $user->id],
+                    $this->customerAddressAttributes($data['shipping'])
+                );
+            }
+
+            return $user;
         }
 
         $user = User::where('email', $data['email'])->first();
 
         if ($user) {
+            CustomerAddress::updateOrCreate(
+                ['user_id' => $user->id],
+                $this->customerAddressAttributes($data['shipping'])
+            );
+
             return $user;
         }
 
@@ -285,23 +310,31 @@ class CheckoutService
                 ]
             );
 
-            CustomerAddress::firstOrCreate(
-                ['user_id' => $user->id],
-                [
-                    'street' => $data['shipping']['street'] ?? null,
-                    'outdoor_number' => $data['shipping']['outdoor_number'] ?? null,
-                    'indoor_number' => $data['shipping']['indoor_number'] ?? null,
-                    'colony' => $data['shipping']['colony'] ?? null,
-                    'city' => $data['shipping']['city'] ?? null,
-                    'state' => $data['shipping']['state'] ?? null,
-                    'postal_code' => $data['shipping']['zip'] ?? null,
-                ]
-            );
+            if ($data['save_address'] ?? false) {
+                CustomerAddress::updateOrCreate(
+                    ['user_id' => $user->id],
+                    $this->customerAddressAttributes($data['shipping'])
+                );
+            }
 
             return $user;
         }
 
         return null;
+    }
+
+    private function customerAddressAttributes(array $shipping): array
+    {
+        return [
+            'street' => $shipping['street'] ?? null,
+            'outdoor_number' => $shipping['outdoor_number'] ?? null,
+            'indoor_number' => $shipping['indoor_number'] ?? null,
+            'colony' => $shipping['colony'] ?? null,
+            'city' => $shipping['city'] ?? null,
+            'state' => $shipping['state'] ?? null,
+            'postal_code' => $shipping['postal_code'] ?? null,
+            'references' => $shipping['references'] ?? null,
+        ];
     }
 
     public function createOrder(?User $user, ?int $couponId, float $subtotal, int|float $discount, ?string $couponType, float $shippingCost, float $totalAmount, array $data, array $orderItemsData): Order
@@ -320,7 +353,7 @@ class CheckoutService
         $order = Order::create([
             'order_number' => $orderNumber,
             'user_id' => $userId,
-            'customer_name' => $data['shipping']['name'] . ' ' . $data['shipping']['lastname'],
+            'customer_name' => $data['shipping']['name'].' '.$data['shipping']['lastname'],
             'customer_email' => $data['email'],
             'customer_timezone' => $data['timezone'] ?? config('app.timezone'),
             'customer_phone' => $data['shipping']['phone'] ?? null,
@@ -336,7 +369,7 @@ class CheckoutService
             'city' => $data['shipping']['city'] ?? null,
             'state' => $data['shipping']['state'] ?? null,
             'colony' => $data['shipping']['colony'] ?? null,
-            'postal_code' => $data['shipping']['zip'] ?? null,
+            'postal_code' => $data['shipping']['postal_code'] ?? null,
             'shipping_cost' => $shippingCost,
             'total_amount' => $totalAmount,
         ]);
@@ -463,7 +496,7 @@ class CheckoutService
                 'price_data' => [
                     'currency' => 'mxn', // O la moneda que uses (usd, eur)
                     'product_data' => [
-                        'name' => $item['type'] === 'variant' ? 'Producto: ' . $item['name'] : 'Paquete: ' . $item['name'],
+                        'name' => $item['type'] === 'variant' ? 'Producto: '.$item['name'] : 'Paquete: '.$item['name'],
                         // Si tienes el nombre real a la mano en $item, úsalo en lugar de "Variante ID..."
                     ],
                     'unit_amount' => (int) ($unitPrice * 100), // Stripe exige centavos
@@ -518,7 +551,7 @@ class CheckoutService
                 ],
             ],
             // URLs de retorno
-            'success_url' => route('checkout.stripe.success') . '?session_id={CHECKOUT_SESSION_ID}',
+            'success_url' => route('checkout.stripe.success').'?session_id={CHECKOUT_SESSION_ID}',
             'cancel_url' => route('checkout.stripe.cancel', ['order_id' => $order->id]),
             'expires_at' => now()->addMinutes(31)->timestamp, // Expira en 10 minutos
         ];
@@ -547,56 +580,46 @@ class CheckoutService
                 ->lockForUpdate()
                 ->findOrFail($order->id);
 
-            if ($lockedOrder->order_status === 'shipped') {
+            if (! in_array($lockedOrder->order_status, ['pending', 'reserved', 'preparing'], true)) {
                 throw ValidationException::withMessages([
-                    'error' => 'No se puede cancelar un pedido que ya ha sido enviado.',
-                ]);
-            }
-
-            if (in_array($lockedOrder->order_status, ['completed', 'delivered', 'cancelled'], true)) {
-                throw ValidationException::withMessages([
-                    'error' => 'Este pedido ya fue entregado o cancelado previamente.',
+                    'error' => 'Solo se pueden cancelar pedidos que aún no han sido enviados.',
                 ]);
             }
 
             $isStripe = (int) $lockedOrder->payment_method === 2;
+            $isCash = (int) $lockedOrder->payment_method === 1;
 
-            // Si fue pagado con Stripe, emitimos el reembolso síncronamente antes de actualizar BD y stock
-            if ($isStripe && $lockedOrder->payment_status === 'paid') {
-                if (empty($lockedOrder->stripe_payment_id)) {
-                    throw ValidationException::withMessages([
-                        'error' => 'La orden no cuenta con un ID de sesión de Stripe válido.',
-                    ]);
-                }
-
-                Stripe::setApiKey(config('services.stripe.secret'));
-
-                $paymentIntentId = $lockedOrder->stripe_payment_id;
-
-                // En BD guardamos el ID de la Sesión (cs_test_... / cs_live_...), recuperamos su payment_intent
-                if (str_starts_with($paymentIntentId, 'cs_')) {
-                    $session = StripeSession::retrieve($paymentIntentId);
-                    $paymentIntentId = $session->payment_intent;
-                }
-
-                if (empty($paymentIntentId)) {
-                    throw ValidationException::withMessages([
-                        'error' => 'No se pudo obtener el Payment Intent de Stripe para esta orden.',
-                    ]);
-                }
-
-                StripeRefund::create([
-                    'payment_intent' => $paymentIntentId,
+            if (
+                (! $isStripe && ! $isCash)
+                || ($isCash && $lockedOrder->payment_status !== 'pending')
+                || ($isStripe && $lockedOrder->payment_status !== 'paid')
+            ) {
+                throw ValidationException::withMessages([
+                    'error' => 'El método o estado de pago no permite cancelar este pedido. Los pagos pendientes de Stripe se cancelan al expirar la sesión.',
                 ]);
             }
 
-            // Restauramos el stock de variantes individuales y paquetes
+            $paymentStatus = 'cancelled';
+
+            if ($isStripe && $lockedOrder->payment_status === 'paid') {
+                $refund = $this->refundStripeOrder(
+                    $lockedOrder,
+                    (int) bcmul((string) $lockedOrder->total_amount, '100', 0),
+                    'order-cancellation-'.$lockedOrder->id,
+                    ['order_id' => (string) $lockedOrder->id],
+                );
+                $paymentStatus = match ($refund['status']) {
+                    'succeeded' => 'refunded',
+                    'failed', 'canceled' => 'refund_failed',
+                    default => 'refund_pending',
+                };
+            }
+
             $this->restoreOrderStock($lockedOrder);
 
-            // Actualizamos estados según el método de pago
             $lockedOrder->update([
                 'order_status' => 'cancelled',
-                'payment_status' => $isStripe ? 'refunded' : 'cancelled',
+                'payment_status' => $paymentStatus,
             ]);
         });
 
@@ -604,10 +627,108 @@ class CheckoutService
     }
 
     /**
+     * @return array{id: string, status: ?string}
+     */
+    public function refundStripeOrder(
+        Order $order,
+        int $amountInCents,
+        string $idempotencyKey,
+        array $metadata = [],
+    ): array {
+        if ($amountInCents < 1 || blank($idempotencyKey)) {
+            throw ValidationException::withMessages([
+                'refund' => 'El monto y la clave de idempotencia del reembolso no son válidos.',
+            ]);
+        }
+
+        if (empty($order->stripe_payment_id)) {
+            throw ValidationException::withMessages([
+                'refund' => 'La orden no cuenta con un ID de pago de Stripe válido.',
+            ]);
+        }
+
+        Stripe::setApiKey(config('services.stripe.secret'));
+
+        $paymentIntentId = $order->stripe_payment_id;
+
+        if (str_starts_with($paymentIntentId, 'cs_')) {
+            $session = StripeSession::retrieve($paymentIntentId);
+            $paymentIntentId = $session->payment_intent;
+        }
+
+        if (empty($paymentIntentId)) {
+            throw ValidationException::withMessages([
+                'refund' => 'No se pudo obtener el Payment Intent de Stripe para esta orden.',
+            ]);
+        }
+
+        $refundParams = [
+            'payment_intent' => $paymentIntentId,
+            'amount' => $amountInCents,
+        ];
+
+        if ($metadata !== []) {
+            $refundParams['metadata'] = $metadata;
+        }
+
+        $refund = StripeRefund::create($refundParams, [
+            'idempotency_key' => $idempotencyKey,
+        ]);
+
+        return [
+            'id' => $refund->id,
+            'status' => $refund->status,
+        ];
+    }
+
+    public function syncCancelledOrderRefund(string $orderId, ?string $stripeStatus): void
+    {
+        DB::transaction(function () use ($orderId, $stripeStatus): void {
+            $order = Order::query()->lockForUpdate()->find($orderId);
+
+            if (
+                ! $order
+                || $order->order_status !== 'cancelled'
+                || $order->payment_status !== 'refund_pending'
+            ) {
+                return;
+            }
+
+            $paymentStatus = match ($stripeStatus) {
+                'succeeded' => 'refunded',
+                'failed', 'canceled' => 'refund_failed',
+                default => 'refund_pending',
+            };
+
+            $order->update(['payment_status' => $paymentStatus]);
+
+            if (in_array($paymentStatus, ['refunded', 'refund_failed'], true)) {
+                Mail::to($order->customer_email)->send(
+                    (new OrderCancelledMail($order))->afterCommit(),
+                );
+            }
+        });
+    }
+
+    /**
      * Restaura el inventario de variantes (productos individuales y paquetes) y libera el uso del cupón.
      * Debe llamarse dentro de una transacción activa.
      */
     public function restoreOrderStock(Order $order): void
+    {
+        $this->restoreOrderInventory($order);
+
+        if ($order->coupon_id) {
+            $coupon = Coupon::lockForUpdate()->find($order->coupon_id);
+            $coupon?->releaseUsage();
+        }
+    }
+
+    /**
+     * Restaura el inventario sin liberar el cupón de una orden que ya fue entregada.
+     * Debe llamarse dentro de una transacción activa.
+     */
+    public function restoreOrderInventory(Order $order): void
     {
         $order->loadMissing('items');
 
@@ -634,15 +755,12 @@ class CheckoutService
             }
 
             foreach ($variantIds as $variantId) {
-                ProductVariant::whereKey($variantId)
-                    ->lockForUpdate()
-                    ->increment('stock', $item->quantity);
-            }
-        }
+                $variant = ProductVariant::lockForUpdate()->find($variantId);
 
-        if ($order->coupon_id) {
-            $coupon = Coupon::lockForUpdate()->find($order->coupon_id);
-            $coupon?->releaseUsage();
+                if ($variant) {
+                    $variant->increment('stock', $item->quantity);
+                }
+            }
         }
     }
 }

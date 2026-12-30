@@ -6,6 +6,8 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Order extends Model
@@ -38,6 +40,11 @@ class Order extends Model
         'state',
         'postal_code',
         'shipping_cost',
+        'shipping_carrier',
+        'tracking_number',
+        'tracking_url',
+        'shipped_at',
+        'delivered_at',
         'total_amount',
         'notes',
         'is_gift',
@@ -49,10 +56,12 @@ class Order extends Model
     {
         return [
             'confirmation_sent_at' => 'datetime',
+            'shipped_at' => 'datetime',
+            'delivered_at' => 'datetime',
         ];
     }
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
@@ -62,7 +71,7 @@ class Order extends Model
         return $this->belongsTo(Event::class, 'event_id');
     }
 
-    public function items()
+    public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class, 'order_id');
     }
@@ -70,5 +79,12 @@ class Order extends Model
     public function coupon()
     {
         return $this->belongsTo(Coupon::class, 'coupon_id');
+    }
+
+    public function returns(): HasMany
+    {
+        return $this->hasMany(OrderReturn::class, 'order_id')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
     }
 }

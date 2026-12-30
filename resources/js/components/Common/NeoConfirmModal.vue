@@ -21,6 +21,7 @@ const props = defineProps({
   cancelText: { type: String, default: 'Cancelar' },
   variant: { type: String, default: 'danger' },
   loading: { type: Boolean, default: false },
+  disabled: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['confirm']);
@@ -60,6 +61,10 @@ const confirmBtnClass = computed(() => {
           {{ description }}
         </AlertDialogDescription>
       </AlertDialogHeader>
+
+      <div v-if="$slots.default" class="py-2">
+        <slot />
+      </div>
       
       <AlertDialogFooter class="gap-4 sm:gap-2 mt-4">
         <AlertDialogCancel class="border-2 border-bull-blue rounded-none font-bold uppercase hover:bg-bull-blue/10 text-bull-blue m-0">
@@ -69,6 +74,7 @@ const confirmBtnClass = computed(() => {
         <Button 
           :variant="confirmBtnClass" 
           :loading="loading"
+          :disabled="disabled"
           @click="emit('confirm')"
           class="w-full sm:w-auto"
         >
