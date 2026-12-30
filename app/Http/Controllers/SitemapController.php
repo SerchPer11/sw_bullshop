@@ -26,7 +26,7 @@ class SitemapController extends Controller
                 ->get(['slug', 'updated_at'])
                 ->map(fn (Product $product): array => [
                     'loc' => route('product.show', $product->slug),
-                    'lastmod' => $product->updated_at,
+                    'lastmod' => $product->updated_at?->toAtomString(),
                 ])
                 ->all();
 
@@ -35,7 +35,7 @@ class SitemapController extends Controller
                 ->get(['slug', 'updated_at'])
                 ->map(fn (Package $package): array => [
                     'loc' => route('package.show', $package->slug),
-                    'lastmod' => $package->updated_at,
+                    'lastmod' => $package->updated_at?->toAtomString(),
                 ])
                 ->all();
 
